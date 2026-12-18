@@ -1,25 +1,40 @@
-
+// servo drive / 18.12.2026 / caktuz
 
 #define SERVO_PIN 3
 #define POT_PIN 0
-char space = " ";
+
+const uint8_t LEDS[3] = {2, 3, 4};
 
 void setup() {
     pinMode(SERVO_PIN, OUTPUT);
     Serial.begin(9600);
+    
+    for(uint8_t ledNum = 0; ledNum < 3; ledNum++) {
+      pinMode(LEDS[ledNum], OUTPUT);
+    }
 }
 
-void loop() {
-    int pulse = map(analogRead(POT_PIN), 0, 1023, 500, 2500); // преобразование диазона 0-1023 в 500-2500 
+bool serv_machine() {
+  int pulse = map(analogRead(POT_PIN), 0, 1023, 500, 2500); // преобразование диапазона 0-1023 в 500-2500 
 
     digitalWrite(SERVO_PIN, HIGH);
     delayMicroseconds(pulse); // частота передачи сигнала
     digitalWrite(SERVO_PIN, LOW);
     
-    Serial.println(analogRead(POT_PIN)+String+pulse); // мониторинг
+    //Serial.println(analogRead(POT_PIN)+String(" ")+pulse); // мониторинг
     
     delay(20);  // 50 Hz / общая частота
 }
+
+void loop() {
+  serv_machine();
+    
+}
+
+
+
+
+
 
 
 
