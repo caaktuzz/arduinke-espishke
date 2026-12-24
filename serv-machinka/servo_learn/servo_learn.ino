@@ -24,6 +24,8 @@ bool serv_machine() {
     //Serial.println(analogRead(POT_PIN)+String(" ")+pulse); // мониторинг
     
     delay(20);  // 50 Hz / общая частота
+    
+	return true
 }
 
 void loop() {
