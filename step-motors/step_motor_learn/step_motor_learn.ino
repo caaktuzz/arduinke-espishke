@@ -12,8 +12,14 @@ const uint8_t standartStep[4][4] = {
   {1, 0, 0, 1}
 };
 
-#define SERVO_PIN 9
-uint16_t serv_pos = 1000;
+#define FIRE_BUTTON 2
+#define ZUMMER 3
+
+#define SERVO_PIN_1 9
+int currentPulse = 1500; // текущая позиция (мкс)
+int targetPulse = 1500;  // целевая позиция (мкс)
+int stepUs = 10;         // скорость: сколько мкс добавлять за 20 мс
+uint32_t lastFrame = 0;
 
 #define vr_x A0
 #define vr_y A1
@@ -48,25 +54,28 @@ void j_data() {
 }
 
 
-void setup() {
-  for (uint8_t i = 0; i < 4; i++) pinMode(PIN[i], OUTPUT);
+bool serv_machine(int pulse, uint8_t pinNum) {
+  pulse = constrain(pulse, 544, 2400); // защита от выхода за пределы
+  uint32_t now = micros();
 
-  Serial.begin(9600);
-  pinMode(sw, INPUT_PULLUP); 
+  // обновляем ровно раз в 20 000 мкс (50 Гц)
+  if (now - lastFrame >= 20000) {
+      lastFrame = now;
 
-  timeStamp[0] = millis();
-}
+    // плавно приближаем текущий импульс к целевому
+    if (currentPulse < pulse) {
+      currentPulse = min(currentPulse + stepUs, pulse);
+    } else if (currentPulse > pulse) {
+      currentPulse = max(currentPulse - stepUs, pulse);
+    }
 
+    // формируем точный импульс
+    digitalWrite(pinNum, HIGH);
+    delayMicroseconds(currentPulse); delayMicroseconds(currentPulse); // частота передачи сигнала
+    digitalWrite(pinNum, LOW);
+    }
 
-
-bool serv_machine(int pulse) {
-    digitalWrite(SERVO_PIN, HIGH);
-    delayMicroseconds(pulse); // частота передачи сигнала
-    digitalWrite(SERVO_PIN, LOW);
-    
-    //Serial.println(analogRead(POT_PIN)+String(" ")+pulse); // мониторинг
-    
-    delay(20);  // 50 Hz / общая частота
+  return true;
 }
 
 
@@ -93,19 +102,31 @@ void stopMotor() {
 }
 
 
+void setup() {
+  for (uint8_t i = 0; i < 4; i++) pinMode(PIN[i], OUTPUT);
+
+  Serial.begin(9600);
+  pinMode(FIRE_BUTTON, INPUT_PULLUP); 
+  pinMode(ZUMMER, OUTPUT); 
+  
+  pinMode(sw, INPUT_PULLUP); 
+
+  timeStamp[0] = millis();
+}
 
 void loop() {
-
   j_data();
   Serial.println(String(motorStatus)+"  vr_x: "+String(vr_x_data)+" vr_y: "+String(vr_y_data)+" sw: "+String(sw_data)+"    crd: "+String(crd));
 
+  if (digitalRead(FIRE_BUTTON) == LOW) digitalWrite(ZUMMER, HIGH);
+  else digitalWrite(ZUMMER, LOW);
 
-  serv_machine(serv_pos);
-  if (crd == 2) serv_pos += 5;
-  if (crd == -2) serv_pos -= 5;
- 
-  if (crd == 3 && motorStatus == true) StepMotorMove(true, 2500);
-  if (crd == -3 && motorStatus == true) StepMotorMove(false, 2500);
+  if (crd == 3) currentPulse += 5; 
+  if (crd == -3) currentPulse -= 5;
+  serv_machine(currentPulse, SERVO_PIN_1);
+  
+  if (crd == 2 && motorStatus == true) StepMotorMove(true, 2500);
+  if (crd == -2 && motorStatus == true) StepMotorMove(false, 2500);
 
   if(sw_data == 0 && millis() - timeStamp[0] >= 500) {
     stopMotor();
