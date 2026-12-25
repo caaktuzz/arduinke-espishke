@@ -12,10 +12,12 @@ const uint8_t standartStep[4][4] = {
   {1, 0, 0, 1}
 };
 
+#define SERVO_PIN 9
+uint16_t serv_pos = 1000;
 
 #define vr_x A0
 #define vr_y A1
-#define sw 9
+#define sw 8
 
 int16_t vr_x_data = 0;
 int16_t vr_y_data = 0;
@@ -55,6 +57,19 @@ void setup() {
   timeStamp[0] = millis();
 }
 
+
+
+bool serv_machine(int pulse) {
+    digitalWrite(SERVO_PIN, HIGH);
+    delayMicroseconds(pulse); // частота передачи сигнала
+    digitalWrite(SERVO_PIN, LOW);
+    
+    //Serial.println(analogRead(POT_PIN)+String(" ")+pulse); // мониторинг
+    
+    delay(20);  // 50 Hz / общая частота
+}
+
+
 void StepMotorMove(bool side, int stepDelay) {
   
   for (uint8_t cycle = 0; cycle < 20; cycle++) {
@@ -77,18 +92,26 @@ void stopMotor() {
   }
 }
 
+
+
 void loop() {
-  
+
   j_data();
   Serial.println(String(motorStatus)+"  vr_x: "+String(vr_x_data)+" vr_y: "+String(vr_y_data)+" sw: "+String(sw_data)+"    crd: "+String(crd));
+
+
+  serv_machine(serv_pos);
+  if (crd == 2) serv_pos += 5;
+  if (crd == -2) serv_pos -= 5;
+ 
   if (crd == 3 && motorStatus == true) StepMotorMove(true, 2500);
   if (crd == -3 && motorStatus == true) StepMotorMove(false, 2500);
-  
+
   if(sw_data == 0 && millis() - timeStamp[0] >= 500) {
     stopMotor();
     timeStamp[0] = millis();
   }
-  
+ 
 }
 
 
